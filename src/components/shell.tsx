@@ -243,6 +243,7 @@ function tenantNav(modules: string[] | undefined, role: string, isPresident = fa
     if (mods.includes("menu")) nav.push({ href: "/menu", label: "Menú", icon: IconMenu });
     if (mods.includes("pedidos")) nav.push({ href: "/mesas", label: "Mesas", icon: IconTable });
     if (mods.includes("pedidos")) nav.push({ href: "/mi-tienda", label: "Mi tienda", icon: IconMenu });
+    if (mods.includes("pedidos")) nav.push({ href: "/insumos", label: "Insumos", icon: IconWallet });
     if (mods.includes("pedidos")) nav.push({ href: "/metricas", label: "Métricas", icon: IconChart });
     nav.push({ href: "/equipo", label: "Equipo", icon: IconTeam });
     nav.push({ href: "/nomina", label: "Nómina", icon: IconWallet });

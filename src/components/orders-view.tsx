@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { beep, setSoundOn, soundOn, unlockAudio } from "@/lib/beep";
+import { useEffect, useRef, useState } from "react";
+import { audioBlocked, beep, setSoundOn, soundOn, unlockAudio } from "@/lib/beep";
 import { useOrderStream } from "@/lib/use-order-stream";
 import { api, ApiError } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
@@ -51,7 +51,12 @@ export function OrdersView() {
 
   const [sound, setSound] = useState(true);
   const [live, setLive] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState(false);
   useEffect(() => setSound(soundOn()), []);
+  useEffect(() => {
+    const t = setInterval(() => setBlocked(audioBlocked()), 1500);
+    return () => clearInterval(t);
+  }, []);
   // Un toque en cualquier parte habilita el sonido (los navegadores lo exigen).
   useEffect(() => {
     const unlock = () => unlockAudio();
@@ -68,6 +73,16 @@ export function OrdersView() {
     }
     reload();
   });
+  // Respaldo del sonido: si aparece un pedido nuevo que no vimos antes (aunque la conexión en vivo falle), también suena.
+  const seen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const fresh = (data?.items ?? []).filter((o) => o.status === "nuevo").map((o) => o.id);
+    if (seen.current && fresh.some((id) => !seen.current!.has(id))) {
+      beep();
+      setLive("Llegó un pedido nuevo");
+    }
+    seen.current = new Set([...(seen.current ?? []), ...fresh]);
+  }, [data]);
   // Respaldo: si la conexión en vivo se corta, igual se actualiza cada 30 segundos.
   useEffect(() => {
     const t = setInterval(reload, 30000);
@@ -123,6 +138,12 @@ export function OrdersView() {
       ) : null}
 
       {note ? <div className="banner" role="status"><span>{note}</span></div> : null}
+      {sound && blocked ? (
+        <div className="banner" role="status">
+          <span>El navegador tiene el sonido bloqueado.</span>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => { unlockAudio(); beep(); setBlocked(audioBlocked()); }}>Activar sonido</button>
+        </div>
+      ) : null}
       {live ? <div className="banner" role="status"><span>{live}</span><button type="button" className="linklike" onClick={() => setLive(null)}>Entendido</button></div> : null}
 
       <div className="orders">

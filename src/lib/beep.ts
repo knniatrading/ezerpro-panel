@@ -52,3 +52,13 @@ export function beep() {
     /* sin audio */
   }
 }
+
+/** ¿El navegador todavía bloquea el sonido? (hasta que la persona toca la pantalla una vez) */
+export function audioBlocked(): boolean {
+  try {
+    ctx ??= new AudioContext();
+    return ctx.state !== "running";
+  } catch {
+    return true;
+  }
+}

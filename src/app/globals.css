@@ -449,6 +449,7 @@ button {
   padding: 24px 16px;
   background: var(--ink);
   color: #d5e2ec;
+  overflow-y: auto;
 }
 
 .sidebar__brand {
@@ -1730,3 +1731,18 @@ button {
 .checks label { display: flex; align-items: center; gap: 6px; }
 .sound-toggle { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 520px) { .hours-row { grid-template-columns: 1fr; } }
+
+/* ---------- v36: logos y menú en pantallas pequeñas ---------- */
+.shop__head .tbrand__logo { height: 56px; max-width: 220px; }
+.shop__head .tbrand__initial { width: 56px; height: 56px; font-size: 26px; }
+.sidebar__brand .tbrand__logo { height: 40px; max-width: 170px; }
+@media (max-width: 520px) {
+  .shop__head .tbrand__logo { height: 44px; max-width: 150px; }
+  .sidebar__brand .tbrand__logo { height: 32px; max-width: 110px; }
+  .tbrand__name { font-size: 16px; }
+}
+@media (max-height: 560px) and (min-width: 901px) {
+  .sidebar { padding: 12px 12px; }
+  .sidebar__brand { padding-bottom: 12px; }
+  .navlink { padding: 8px 12px; }
+}

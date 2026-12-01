@@ -966,3 +966,30 @@ export type SalonMine = { linked: false } | { linked: true; staff: { id: string;
 export interface PublicSalon { suspended: boolean; name?: string; phone?: string | null; address?: string | null; bio?: string | null; logo?: string | null; services?: { id: string; name: string; category: string | null; description: string | null; minutes: number; price: number; staffIds: string[] }[]; staff?: { id: string; name: string; title: string | null; color: string }[]; products?: number; demoApptUrl?: string | null }
 export interface PublicSalonCatalog { suspended: boolean; name?: string; phone?: string | null; address?: string | null; categories?: string[]; products?: { id: string; name: string; brand: string | null; category: string | null; price: number; available: boolean }[] }
 export interface PublicSalonAppt { suspended: boolean; name?: string; salon?: { name: string; phone: string | null; address: string | null }; clientName?: string; services?: string[]; minutes?: number; total?: number; staffName?: string; start?: string; status?: SalonStatus; open?: boolean }
+
+// ---------- Inventario con recetas ----------
+export interface Ingredient {
+  id: string;
+  name: string;
+  category: string | null;
+  unit: string;
+  stock: number;
+  minStock: number;
+  avgCost: number;
+  active: boolean;
+  low: boolean;
+  value: number;
+}
+export interface InventoryResponse { items: Ingredient[]; lowCount: number; totalValue: number }
+export interface StockMoveRow { id: string; kind: string; qty: number; unitCost: number | null; balance: number | null; note: string | null; userName: string | null; createdAt: string }
+export interface RecipeRow {
+  itemId: string;
+  name: string;
+  price: number;
+  active: boolean;
+  hasRecipe: boolean;
+  cost: number;
+  margin: number;
+  marginPct: number | null;
+  lines: { ingredientId: string; name: string; unit: string; qty: number; lineCost: number }[];
+}

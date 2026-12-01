@@ -13,6 +13,7 @@ export function TenantHome() {
   const { state } = useSession();
   const orders = useResource<OrdersResponse>(state.status === "in" && state.user.role !== "DRIVER" ? "/orders" : null);
   const menu = useResource<MenuResponse>(state.status === "in" && state.user.role === "TENANT_ADMIN" ? "/menu" : null);
+  const stock = useResource<{ lowCount: number; lowNames: string[] }>(state.status === "in" && state.user.role === "TENANT_ADMIN" ? "/inventory/summary" : null);
   const [origin, setOrigin] = useState("");
   const [note, setNote] = useState("");
   const [accepting, setAccepting] = useState<boolean | null>(null);
@@ -89,6 +90,13 @@ export function TenantHome() {
           <p className="lede">Así va tu negocio hoy.</p>
         </div>
       </header>
+
+      {stock.data && stock.data.lowCount > 0 ? (
+        <div className="banner" role="status">
+          <span>Inventario bajo: {stock.data.lowNames.join(", ")}{stock.data.lowCount > stock.data.lowNames.length ? " y más" : ""}.</span>
+          <Link href="/insumos" className="linklike">Ver insumos</Link>
+        </div>
+      ) : null}
 
       <div className="kpis" role="group" aria-label="Pedidos">
         <Link href="/pedidos" className="kpi kpi--link">
