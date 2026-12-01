@@ -5,7 +5,7 @@ import { api, ApiError } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { formatMoney, parsePesos } from "@/lib/format";
 import { downloadXlsx } from "@/lib/excel";
-import type { Ingredient, InventoryResponse, RecipeRow, StockMoveRow } from "@/lib/types";
+import type { Ingredient, InventoryResponse, MenuResponse, RecipeRow, StockMoveRow } from "@/lib/types";
 import { Modal } from "./modal";
 import { useSession } from "./session";
 import { NoAccess } from "./no-access";
@@ -23,6 +23,7 @@ type Dlg =
   | { k: "move"; ing: Ingredient; kind: "compra" | "salida" | "ajuste" }
   | { k: "hist"; ing: Ingredient }
   | { k: "recipe"; row: RecipeRow }
+  | { k: "product" }
   | null;
 
 function NewForm({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
@@ -38,6 +39,9 @@ function NewForm({ onDone, onClose }: { onDone: () => void; onClose: () => void 
     e.preventDefault();
     setErr("");
     if (name.trim().length < 2) return setErr("Escribe el nombre del insumo.");
+    for (const [v, label] of [[minStock, "el aviso de mínimo"], [stock, "la cantidad que tienes hoy"], [cost, "el costo"]] as const) {
+      if (v.trim() !== "" && !Number.isFinite(toNum(v))) return setErr(`En ${label} escribe solo un número (por ejemplo 10).`);
+    }
     setBusy(true);
     try {
       await api("/inventory/ingredients", { method: "POST", body: JSON.stringify({ name, unit, category: category.trim() || undefined, minStock: minStock || undefined, stock: stock || undefined, cost: cost ? toNum(cost) : undefined }) });
@@ -53,8 +57,8 @@ function NewForm({ onDone, onClose }: { onDone: () => void; onClose: () => void 
       <div className="field"><label htmlFor="in-n">Nombre</label><input id="in-n" value={name} onChange={(e) => setName(e.target.value)} placeholder="Carne molida" /></div>
       <div className="field"><label htmlFor="in-u">Unidad</label><select id="in-u" value={unit} onChange={(e) => setUnit(e.target.value)}>{UNITS.map((u) => <option key={u} value={u}>{u}</option>)}</select></div>
       <div className="field"><label htmlFor="in-c">Categoría (opcional)</label><input id="in-c" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Carnes, lácteos, empaques…" /></div>
-      <div className="field"><label htmlFor="in-m">Avisar cuando quede (mínimo)</label><input id="in-m" inputMode="decimal" value={minStock} onChange={(e) => setMin(e.target.value)} /></div>
-      <div className="field"><label htmlFor="in-s">Existencia actual (opcional)</label><input id="in-s" inputMode="decimal" value={stock} onChange={(e) => setStock(e.target.value)} /></div>
+      <div className="field"><label htmlFor="in-m">Avisarme cuando queden menos de…</label><input id="in-m" inputMode="decimal" placeholder="Ejemplo: 10" value={minStock} onChange={(e) => setMin(e.target.value)} /><p className="field__hint">Escribe solo un número (en {unit}). Cuando la existencia llegue a esa cantidad, te avisamos que se está acabando. Déjalo vacío si no quieres aviso.</p></div>
+      <div className="field"><label htmlFor="in-s">¿Cuánto tienes hoy? (opcional)</label><input id="in-s" inputMode="decimal" placeholder="Ejemplo: 50" value={stock} onChange={(e) => setStock(e.target.value)} /><p className="field__hint">Es la cantidad que hay ahora en {unit}. Después se descuenta sola con cada venta.</p></div>
       <div className="field"><label htmlFor="in-k">Costo por unidad (opcional)</label><input id="in-k" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} /><p className="field__hint">Precio de 1 {unit}. Ejemplo: si el kilo cuesta $30.000, escribe 30000.</p></div>
       <div role="alert" className="form-error-slot">{err ? <p className="form-error">{err}</p> : null}</div>
       <div className="dialog__actions">
@@ -94,6 +98,44 @@ function MoveForm({ ing, kind, onDone, onClose }: { ing: Ingredient; kind: "comp
       <div className="field"><label htmlFor="mv-q">{kind === "ajuste" ? `Existencia real contada (${ing.unit})` : `Cantidad (${ing.unit})`}</label><input id="mv-q" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} /></div>
       {kind === "compra" ? <div className="field"><label htmlFor="mv-c">Costo por {ing.unit}</label><input id="mv-c" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} /><p className="field__hint">El costo del insumo se recalcula como promedio con lo que ya tenías.</p></div> : null}
       <div className="field"><label htmlFor="mv-n">Nota (opcional)</label><input id="mv-n" value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder={kind === "salida" ? "Merma, consumo del personal…" : kind === "compra" ? "Proveedor o factura" : "Conteo del cierre"} /></div>
+      <div role="alert" className="form-error-slot">{err ? <p className="form-error">{err}</p> : null}</div>
+      <div className="dialog__actions">
+        <button type="button" className="btn btn--secondary" onClick={onClose}>Cancelar</button>
+        <button type="submit" className="btn btn--primary" disabled={busy}>{busy ? "Guardando…" : "Guardar"}</button>
+      </div>
+    </form>
+  );
+}
+
+function ProductForm({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
+  const menu = useResource<MenuResponse>("/menu");
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [cat, setCat] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setErr("");
+    if (name.trim().length < 2) return setErr("Escribe el nombre del producto.");
+    const p = parsePesos(price);
+    if (!(p > 0)) return setErr("Escribe el precio de venta.");
+    setBusy(true);
+    try {
+      await api("/menu/items", { method: "POST", body: JSON.stringify({ name, price: p, categoryId: cat || undefined }) });
+      onDone();
+    } catch (x) {
+      setErr(x instanceof ApiError ? x.message : "Algo salió mal.");
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={submit} noValidate>
+      <h2 id="dlg-title" tabIndex={-1}>Nuevo producto</h2>
+      <p className="field__hint">Es un plato o bebida de tu carta. Después le armas la receta. Fotos y descripción las puedes agregar en Menú.</p>
+      <div className="field"><label htmlFor="pr-n">Nombre</label><input id="pr-n" value={name} onChange={(e) => setName(e.target.value)} placeholder="Hamburguesa doble" /></div>
+      <div className="field"><label htmlFor="pr-p">Precio de venta</label><input id="pr-p" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="25000" /></div>
+      <div className="field"><label htmlFor="pr-c">Categoría (opcional)</label><select id="pr-c" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">Sin categoría</option>{(menu.data?.categories ?? []).filter((c) => c.active).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
       <div role="alert" className="form-error-slot">{err ? <p className="form-error">{err}</p> : null}</div>
       <div className="dialog__actions">
         <button type="button" className="btn btn--secondary" onClick={onClose}>Cancelar</button>
@@ -288,7 +330,8 @@ export function InsumosView() {
       ) : (
         <>
           {rec.error ? <p className="form-error">{rec.error}</p> : null}
-          <p className="field__hint">Define la receta de cada producto para que el inventario se descuente solo con cada venta y veas cuánto ganas.</p>
+          <p className="field__hint">Aquí están los productos de tu carta. Crea la receta de cada uno (qué insumos y cuánto lleva) para que el inventario se descuente solo con cada venta y veas cuánto ganas. La existencia de cada insumo la ves en la pestaña “Insumos”.</p>
+          <p><button type="button" className="btn btn--secondary btn--sm" onClick={() => setDlg({ k: "product" })}><IconPlus /> Nuevo producto</button></p>
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th>Producto</th><th className="num">Precio</th><th className="num">Costo</th><th className="num">Margen</th><th>Receta</th></tr></thead>
@@ -311,6 +354,7 @@ export function InsumosView() {
       <Modal open={dlg !== null} onClose={() => setDlg(null)} wide={dlg?.k === "recipe" || dlg?.k === "hist"}>
         {dlg?.k === "new" ? <NewForm onDone={done} onClose={() => setDlg(null)} /> : null}
         {dlg?.k === "move" ? <MoveForm ing={dlg.ing} kind={dlg.kind} onDone={done} onClose={() => setDlg(null)} /> : null}
+        {dlg?.k === "product" ? <ProductForm onDone={done} onClose={() => setDlg(null)} /> : null}
         {dlg?.k === "hist" ? <History ing={dlg.ing} onClose={() => setDlg(null)} /> : null}
         {dlg?.k === "recipe" ? <RecipeForm row={dlg.row} ingredients={inv.data?.items ?? []} onDone={done} onClose={() => setDlg(null)} /> : null}
       </Modal>

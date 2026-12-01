@@ -56,6 +56,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     } catch {
       /* respuesta sin cuerpo JSON */
     }
+    if (res.status === 401 && message === "Unauthorized" && !NO_REFRESH.has(path)) message = "Tu sesión venció. Recarga la página e inicia sesión de nuevo.";
     throw new ApiError(res.status, message);
   }
 
