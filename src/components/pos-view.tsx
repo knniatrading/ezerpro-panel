@@ -28,7 +28,7 @@ export function PosView() {
   const cash = useResource<CashCurrent>(canCharge ? "/cash/current" : null);
 
   const [catId, setCatId] = useState<string>("all");
-  const [cart, setCart] = useState<Record<string, { item: MenuItem; qty: number }>>({});
+  const [cart, setCart] = useState<Record<string, { item: MenuItem; qty: number; note?: string }>>({});
   const [kind, setKind] = useState<Kind>("mesa");
   const [tableId, setTableId] = useState("");
   const [name, setName] = useState("");
@@ -63,7 +63,7 @@ export function PosView() {
       const qty = (c[item.id]?.qty ?? 0) + d;
       const next = { ...c };
       if (qty <= 0) delete next[item.id];
-      else next[item.id] = { item, qty: Math.min(qty, 50) };
+      else next[item.id] = { item, qty: Math.min(qty, 50), note: c[item.id]?.note };
       return next;
     });
   }
@@ -76,7 +76,7 @@ export function PosView() {
       phone: kind === "domicilio" ? phone : undefined,
       address: kind === "domicilio" ? address : undefined,
       note: note.trim() || undefined,
-      items: lines.map((l) => ({ itemId: l.item.id, quantity: l.qty })),
+      items: lines.map((l) => ({ itemId: l.item.id, quantity: l.qty, note: l.note?.trim() || undefined })),
       pay,
     });
   }
@@ -209,6 +209,15 @@ export function PosView() {
                   <button type="button" onClick={() => add(l.item, 1)} aria-label={`Agregar uno de ${l.item.name}`}>+</button>
                 </span>
                 <span className="ticket__p">{formatMoney(l.qty * l.item.price)}</span>
+                <input
+                  type="text"
+                  className="order__line-note"
+                  maxLength={120}
+                  placeholder="Indicación (sin cebolla…)"
+                  aria-label={`Indicación para ${l.item.name}`}
+                  value={l.note ?? ""}
+                  onChange={(e) => setCart((c) => (c[l.item.id] ? { ...c, [l.item.id]: { ...c[l.item.id], note: e.target.value } } : c))}
+                />
               </li>
             ))}
           </ul>

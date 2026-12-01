@@ -1703,3 +1703,30 @@ button {
   .res-doc--print-only { display: block !important; }
   .page > :not(.res-doc) { }
 }
+
+/* ---------- v35: tienda en línea (portada, contacto, horario, pago, indicaciones) ---------- */
+.shop__about { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 12px; }
+.shop__cover { width: 100%; max-height: 190px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line-strong); }
+.shop__slogan { font-weight: 600; color: var(--ink, #1a1a1a); }
+.shop__contact { display: flex; flex-wrap: wrap; gap: 8px; }
+.shop__addr { color: var(--muted); font-size: 0.92rem; }
+.shop__hours summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+.shop__hours ul { list-style: none; padding: 8px 0 0; margin: 0; display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted); }
+.shop__hours li { display: flex; justify-content: space-between; gap: 12px; max-width: 320px; }
+.btn--wa { background: #128c4a; color: #fff; border-color: #128c4a; text-decoration: none; }
+.btn--wa:hover { background: #0d6f3a; }
+.shop__pay label { display: block; margin: 6px 0; }
+.order__line-wrap { display: block !important; }
+.order__line-row { display: flex; justify-content: space-between; gap: 12px; }
+.order__line-note { width: 100%; margin-top: 4px; font-size: 0.88rem; padding: 6px 9px; border: 1px solid var(--line-strong); border-radius: 8px; }
+.order__line-extra { display: block; color: var(--muted); font-size: 0.86rem; font-style: italic; }
+
+/* ---------- v35: Mi tienda (panel del dueño) ---------- */
+.hours-grid { display: grid; gap: 8px; }
+.hours-row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; }
+.hours-row__times { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hours-row__times input[type="time"] { width: auto; }
+.checks { display: flex; flex-wrap: wrap; gap: 14px; }
+.checks label { display: flex; align-items: center; gap: 6px; }
+.sound-toggle { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 520px) { .hours-row { grid-template-columns: 1fr; } }

@@ -5,7 +5,7 @@ import { ApiError } from "@/lib/api";
 import { formatMoney, PAY_LABEL, parsePesos } from "@/lib/format";
 import { Modal } from "./modal";
 
-const METHODS = ["efectivo", "tarjeta", "transferencia", "otro"] as const;
+const METHODS = ["efectivo", "tarjeta", "transferencia", "billetera", "otro"] as const;
 
 /** Cobro: forma de pago y, en efectivo, cuánto entrega el cliente y cuánto se le devuelve. */
 export function PayDialog({

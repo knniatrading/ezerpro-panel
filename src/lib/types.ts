@@ -147,9 +147,27 @@ export interface MenuItem {
   stockMin?: number | null;
 }
 
+export interface DayHours { closed?: boolean; open: string; close: string }
+export type StoreHours = Record<"dom" | "lun" | "mar" | "mie" | "jue" | "vie" | "sab", DayHours>;
+
+/** Ajustes de la tienda en línea, como los edita el dueño. */
+export interface StoreAdmin {
+  openHours: StoreHours | null;
+  minOrder: number;
+  orderTypes: string[];
+  payMethods: string[];
+  whatsapp: string | null;
+  phone: string | null;
+  address: string | null;
+  city: string | null;
+  slogan: string | null;
+  cover: number | null;
+}
+
 export interface MenuResponse {
   acceptingOrders: boolean;
   deliveryFee: number;
+  store?: StoreAdmin;
   categories: MenuCategory[];
   items: MenuItem[];
 }
@@ -159,6 +177,7 @@ export interface OrderLine {
   name: string;
   unitPrice: number;
   quantity: number;
+  note?: string | null;
 }
 
 export interface Order {
@@ -171,6 +190,7 @@ export interface Order {
   tableName: string | null;
   paymentStatus: "pendiente" | "pagado";
   paymentMethod: string | null;
+  payPref?: string | null;
   address: string | null;
   note: string | null;
   total: number;
@@ -194,7 +214,21 @@ export interface OrdersResponse {
 export interface PublicMenu {
   available: boolean;
   acceptingOrders: boolean;
+  openNow?: boolean;
+  closedMessage?: string | null;
   deliveryFee?: number;
+  store?: {
+    slogan: string | null;
+    whatsapp: string | null;
+    phone: string | null;
+    address: string | null;
+    city: string | null;
+    cover: number | null;
+    minOrder: number;
+    orderTypes: string[];
+    payMethods: string[];
+    hours: StoreHours | null;
+  } | null;
   categories: { id: string; name: string; items: { id: string; name: string; description: string | null; price: number; img?: number | null }[] }[];
 }
 

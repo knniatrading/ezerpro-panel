@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { beep, setSoundOn, soundOn, unlockAudio } from "@/lib/beep";
+import { useOrderStream } from "@/lib/use-order-stream";
 import { api, ApiError } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { formatMoney, PAY_LABEL } from "@/lib/format";
@@ -47,9 +49,28 @@ export function OrdersView() {
   const [note, setNote] = useState<string | null>(null);
   const canCharge = state.status === "in" && (state.user.role === "TENANT_ADMIN" || state.user.role === "CASHIER");
 
-  // Se actualiza solo cada 15 segundos para que lleguen los pedidos nuevos.
+  const [sound, setSound] = useState(true);
+  const [live, setLive] = useState<string | null>(null);
+  useEffect(() => setSound(soundOn()), []);
+  // Un toque en cualquier parte habilita el sonido (los navegadores lo exigen).
   useEffect(() => {
-    const t = setInterval(reload, 15000);
+    const unlock = () => unlockAudio();
+    window.addEventListener("pointerdown", unlock, { once: true });
+    return () => window.removeEventListener("pointerdown", unlock);
+  }, []);
+
+  // Avisos en vivo: al llegar un pedido suena y se actualiza al instante.
+  useOrderStream(allowed, (e) => {
+    if (e.kind === "hello" || e.kind === "ping") return;
+    if (e.kind === "new") {
+      beep();
+      setLive(`Llegó el pedido #${e.number ?? ""}`);
+    }
+    reload();
+  });
+  // Respaldo: si la conexión en vivo se corta, igual se actualiza cada 30 segundos.
+  useEffect(() => {
+    const t = setInterval(reload, 30000);
     return () => clearInterval(t);
   }, [reload]);
 
@@ -76,6 +97,10 @@ export function OrdersView() {
         <div>
           <h1>Pedidos</h1>
           <p className="lede">Se actualiza solo. Los más antiguos aparecen primero.</p>
+          <label className="sound-toggle">
+            <input type="checkbox" checked={sound} onChange={(e) => { setSound(e.target.checked); setSoundOn(e.target.checked); if (e.target.checked) beep(); }} />
+            Sonido al llegar un pedido
+          </label>
         </div>
         <div className="seg" role="tablist" aria-label="Ver">
           <button type="button" role="tab" aria-selected={scope === "open"} className={scope === "open" ? "is-on" : ""} onClick={() => setScope("open")}>
@@ -98,6 +123,7 @@ export function OrdersView() {
       ) : null}
 
       {note ? <div className="banner" role="status"><span>{note}</span></div> : null}
+      {live ? <div className="banner" role="status"><span>{live}</span><button type="button" className="linklike" onClick={() => setLive(null)}>Entendido</button></div> : null}
 
       <div className="orders">
         {data?.items.map((o) => {
@@ -128,7 +154,7 @@ export function OrdersView() {
               <ul className="order__lines">
                 {o.items.map((l) => (
                   <li key={l.id}>
-                    <span>{l.quantity} × {l.name}</span>
+                    <span>{l.quantity} × {l.name}{l.note ? <em className="order__line-extra">{l.note}</em> : null}</span>
                     <span>{formatMoney(l.unitPrice * l.quantity)}</span>
                   </li>
                 ))}
@@ -146,7 +172,7 @@ export function OrdersView() {
                 {o.paymentStatus === "pagado" ? (
                   <span className="badge badge--ok">Pagado · {PAY_LABEL[o.paymentMethod ?? "otro"] ?? o.paymentMethod}</span>
                 ) : o.status === "cancelado" ? null : (
-                  <span className="badge badge--warn">Por cobrar</span>
+                  <span className="badge badge--warn">Por cobrar{o.payPref ? ` · quiere pagar con ${PAY_LABEL[o.payPref] ?? o.payPref}` : ""}</span>
                 )}
               </p>
               {next || canCancel || (canCharge && o.paymentStatus === "pendiente" && o.status !== "cancelado") ? (

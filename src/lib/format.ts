@@ -184,6 +184,7 @@ export const PAY_LABEL: Record<string, string> = {
   efectivo: "Efectivo",
   tarjeta: "Tarjeta",
   transferencia: "Transferencia",
+  billetera: "Billetera digital",
   otro: "Otro",
 };
 
